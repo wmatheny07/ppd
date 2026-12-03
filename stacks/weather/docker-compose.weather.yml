@@ -19,8 +19,8 @@ services:
     container_name: kafka
     hostname: kafka
     ports:
-      - "9092:9092"    # Internal listener (Docker network)
-      - "9094:9094"    # External listener (host machine)
+      - "127.0.0.1:9092:9092"    # Internal listener (Docker network)
+      - "127.0.0.1:9094:9094"    # External listener (host machine)
     environment:
       # KRaft configuration
       - KAFKA_NODE_ID=0
@@ -28,6 +28,8 @@ services:
       - KAFKA_CONTROLLER_QUORUM_VOTERS=0@kafka:9093
       - KAFKA_CONTROLLER_LISTENER_NAMES=CONTROLLER
       - CLUSTER_ID=wCgQub_XTQi7vMjiXk1izQ
+      # Must match the kafka_data mount; the image default is /tmp, lost on recreate
+      - KAFKA_LOG_DIRS=/var/lib/kafka/data
       # Listeners
       - KAFKA_LISTENERS=PLAINTEXT://:9092,CONTROLLER://:9093,EXTERNAL://:9094
       - KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://kafka:9092,EXTERNAL://localhost:9094
@@ -67,31 +69,15 @@ services:
       kafka:
         condition: service_healthy
     entrypoint: ["/bin/bash", "-c"]
-    command: |
-      "
-      echo '=========================================='
-      echo 'Creating Kafka topics...'
-      echo '=========================================='
-
-      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
-        --topic weather.observations.raw \
-        --partitions 3 \
-        --replication-factor 1 \
-        --config retention.ms=604800000 \
-        --config cleanup.policy=delete
-
-      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists \
-        --topic weather.air_quality.raw \
-        --partitions 3 \
-        --replication-factor 1 \
-        --config retention.ms=604800000 \
-        --config cleanup.policy=delete
-
-      echo '=========================================='
-      echo 'Topics created successfully:'
-      /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
-      echo '=========================================='
-      "
+    command:
+      # List form: a quoted string here loses its line continuations
+      - |
+        set -euo pipefail
+        for topic in weather.observations.raw weather.air_quality.raw; do
+          /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists --topic "$$topic" --partitions 3 --replication-factor 1 --config retention.ms=604800000 --config cleanup.policy=delete
+        done
+        echo 'Topics now present:'
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --list
     networks:
       - core_data_net
 
