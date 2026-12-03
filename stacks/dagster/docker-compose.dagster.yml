@@ -88,7 +88,8 @@ services:
       - ANALYTICS_DB_USER=${ANALYTICS_DB_USER}
       - ANALYTICS_DB_PASSWORD=${ANALYTICS_DB_PASSWORD}
     ports:
-      - "13000:3000"
+      # Localhost only: no login on Dagster. Remote access goes via nginx (dagster.peakprecisiondata.com)
+      - "127.0.0.1:13000:3000"
     volumes:
       - ./dagster_home:/opt/dagster/dagster_home
     restart: unless-stopped

@@ -56,7 +56,7 @@ services:
         max-size: "50m"
         max-file: "3"
     ports:
-      - "18100:8000"
+      - "127.0.0.1:18100:8000"
     networks:
       - core_data_net
     restart: unless-stopped
