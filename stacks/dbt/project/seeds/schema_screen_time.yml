@@ -1,0 +1,30 @@
+version: 2
+
+seeds:
+  - name: screen_time_profiles
+    description: >
+      Maps each device or game-console profile to a household person. Profiles not
+      listed here still load, with person = 'unmapped'.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [platform, account_id]
+
+  - name: dns_client_devices
+    description: >
+      Maps LAN IPs (Deco address reservations) to devices and people for the AdGuard
+      DNS query log. Only reserved IPs belong here; others stay unattributed.
+      Close a row with valid_to when a reservation changes.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [ip, valid_from]
+
+  - name: dns_domain_categories
+    description: >
+      Maps domain suffixes to a service and category; the longest match wins. is_activity
+      marks domains that usually mean someone is using the app. Domains that TVs and tablets
+      contact in the background all day are false.
+    columns:
+      - name: domain
+        tests: [unique, not_null]

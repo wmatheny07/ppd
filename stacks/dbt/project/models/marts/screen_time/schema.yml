@@ -1,0 +1,72 @@
+version: 2
+
+models:
+  - name: fct_screen_time_app_daily
+    description: >
+      Minutes per person, per app or game, per day across screen-time platforms
+      (currently Nintendo Switch). Only days with play appear; see fct_screen_time_daily
+      for a complete calendar.
+    columns:
+      - name: id
+        tests: [unique, not_null]
+      - name: play_date
+        description: "Local calendar date of play (console time zone)."
+        tests: [not_null]
+      - name: person
+        description: "Household person from seed screen_time_profiles, or 'unmapped'."
+        tests: [not_null]
+      - name: platform
+        tests:
+          - accepted_values:
+              arguments:
+                values: ['nintendo_switch', 'ipad']
+      - name: app_name
+        description: "Game or app title; falls back to the ID when no title is known."
+      - name: has_user_generated_content
+        description: "Nintendo's flag for games with user-generated content (online creations, chat)."
+      - name: minutes
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1440
+      - name: is_final
+        description: "False while Nintendo is still calculating the current day."
+      - name: source
+        description: "daily (last ~31 days, per-day API) or monthly (older days, monthly breakdown)."
+      - name: rank_60d
+        description: "The game's rank for this person by minutes over the last 60 days (null if not played then)."
+      - name: game_group
+        description: "app_name for the person's top 4 games of the last 60 days, else 'Other games'. Recomputed each build; used to keep charts readable."
+
+  - name: fct_screen_time_daily
+    description: >
+      One row per person, platform and day including zero-minute days, with a trailing
+      28-day baseline. is_above_average marks days more than one standard deviation above
+      the person's recent norm, for later comparison against behavior records.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [person, platform, play_date]
+    columns:
+      - name: id
+        tests: [unique, not_null]
+      - name: minutes
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1440
+      - name: rolling_7d_avg
+        description: "Average daily minutes over this day and the 6 before it."
+      - name: baseline_28d_avg
+        description: "Average daily minutes over the previous 28 days (excludes this day)."
+      - name: minutes_vs_baseline
+        description: "minutes − baseline_28d_avg."
+      - name: baseline_z_score
+        description: "Standard deviations above (+) or below (−) the 28-day baseline."
+      - name: is_above_average
+        description: "True when minutes exceed baseline + 1 SD and at least 14 baseline days exist."
+      - name: is_final
+        description: "False for today until the day is complete."

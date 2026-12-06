@@ -1,0 +1,45 @@
+version: 2
+
+models:
+  - name: fct_device_dns_hourly
+    description: >
+      DNS lookups per monitored device per local hour, from AdGuard Home. est_active_minutes
+      counts 15-minute slots with at least one unblocked lookup of a domain marked
+      is_activity in seed dns_domain_categories. It is a rough estimate of use, not screen
+      time: apps cache DNS, and lookups sent to another resolver or through iCloud Private
+      Relay never reach AdGuard.
+    columns:
+      - name: id
+        tests: [unique, not_null]
+      - name: device
+        tests: [not_null]
+      - name: est_active_minutes
+        tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 60
+
+  - name: fct_device_dns_site_daily
+    description: >
+      DNS lookups per monitored device, registered domain and local day, with the service
+      and category from seed dns_domain_categories. Minutes overlap between sites, so do
+      not add them up to get a device total; use fct_device_dns_hourly for that.
+    columns:
+      - name: id
+        tests: [unique, not_null]
+      - name: category
+        description: "'Uncategorized' when the domain is not in dns_domain_categories."
+        tests: [not_null]
+
+  - name: fct_device_dns_service_daily
+    description: >
+      Estimated active minutes per monitored device, service and local day. Two services can
+      be active in the same 15-minute slot, so totals across services can exceed the device
+      total in fct_device_dns_hourly. Services whose only known domains run in the background
+      (is_activity false) show lookups but no minutes.
+    columns:
+      - name: id
+        tests: [unique, not_null]
+      - name: service
+        tests: [not_null]

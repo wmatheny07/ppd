@@ -9,14 +9,18 @@ from .jobs.health_pipeline import health_pipeline_job
 from .jobs.health_raw_load import HEALTH_BUCKET
 from .jobs.mail_pipeline import mail_dbt_job, mail_pipeline_job
 from .jobs.nfl_dfs_ingest import nfl_dfs_ingest_job
+from .jobs.dns_activity import dns_activity_job
+from .jobs.nintendo_screen_time import nintendo_screen_time_job
 from .jobs.security_scan import security_image_scan_job, security_version_check_job
 from .jobs.weather_pipeline import weather_pipeline_job
 from .resources import AnthropicResource, MinIOResource, PostgresResource
 from .schedules import (
+    dns_activity_schedule,
     espn_ingest_schedule,
     health_pipeline_schedule,
     mail_dbt_schedule,
     nfl_dfs_ingest_schedule,
+    nintendo_screen_time_schedule,
     security_scan_schedule,
     security_version_check_schedule,
     weather_pipeline_schedule,
@@ -47,6 +51,8 @@ defs = Definitions(
         mail_pipeline_job,
         mail_dbt_job,
         nfl_dfs_ingest_job,
+        nintendo_screen_time_job,
+        dns_activity_job,
         security_image_scan_job,
         security_version_check_job,
         weather_pipeline_job,
@@ -56,6 +62,8 @@ defs = Definitions(
         health_pipeline_schedule,
         mail_dbt_schedule,
         nfl_dfs_ingest_schedule,
+        nintendo_screen_time_schedule,
+        dns_activity_schedule,
         security_scan_schedule,
         security_version_check_schedule,
         weather_pipeline_schedule,

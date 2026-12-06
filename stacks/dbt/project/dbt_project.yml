@@ -14,6 +14,13 @@ seeds:
       +column_types:
         valid_from: date
         valid_to: date
+    dns_client_devices:
+      +column_types:
+        valid_from: date
+        valid_to: date
+    dns_domain_categories:
+      +column_types:
+        is_activity: boolean
 
 models:
   analytics:
@@ -35,6 +42,10 @@ models:
         +enabled: false
       mail:
         +tags: [ "staging", "mail" ]
+      screen_time:
+        +tags: [ "staging", "screen_time" ]
+      dns_activity:
+        +tags: [ "staging", "dns_activity" ]
     intermediate:
       +materialized: view
       +schema: intermediate
@@ -57,6 +68,10 @@ models:
         +enabled: false
       mail:
         +tags: [ "marts", "mail" ]
+      screen_time:
+        +tags: [ "marts", "screen_time" ]
+      dns_activity:
+        +tags: [ "marts", "dns_activity" ]
       # +grants:
       #   select: [ 'metabase', 'superset', 'wes' ]
   elementary:

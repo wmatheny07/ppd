@@ -57,6 +57,8 @@ services:
       - MAIL_FATHER_NAMES=Kenneth Matheny,Kenny Matheny
       # Security scanner
       - SECURITY_SCANNER_URL=http://security-scanner:8000
+      # Screen time
+      - NINTENDO_SESSION_TOKEN=${NINTENDO_SESSION_TOKEN}
     volumes:
       - ./dagster_home:/opt/dagster/dagster_home
       - ./project:/opt/dagster/app
@@ -67,6 +69,8 @@ services:
       - /opt/ppd/stacks/dbt/profiles:/opt/dbt/profiles:ro
       # DK data folders
       - /opt/ppd/data:/data
+      # AdGuard query log for dns_activity_job (the directory, so log rotation is followed)
+      - /opt/mathenymanor/adguard/work/data:/adguard:ro
     restart: unless-stopped
     networks:
       - core_data_net
