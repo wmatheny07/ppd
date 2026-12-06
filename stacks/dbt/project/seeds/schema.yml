@@ -1,0 +1,23 @@
+version: 2
+
+seeds:
+  - name: person_location_history
+    description: >
+      Where each person lived over time, mapped to the nearest monitored weather
+      location. Used to attach ambient UV to Apple Health daylight minutes. Add a row
+      (and close the previous one with valid_to) when someone moves; for travel,
+      add a short-dated row for the trip.
+    tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [person, valid_from]
+    columns:
+      - name: person
+        tests: [not_null]
+      - name: location_id
+        description: "location_id from raw_weather.weather_observations."
+        tests: [not_null]
+      - name: valid_from
+        tests: [not_null]
+      - name: valid_to
+        description: "Last day at this location (inclusive); empty means current."

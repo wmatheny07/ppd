@@ -5,6 +5,15 @@ config-version: 2
 profile: "analytics"
 
 model-paths: [ "models" ]
+seed-paths: [ "seeds" ]
+
+seeds:
+  analytics:
+    +schema: seeds
+    person_location_history:
+      +column_types:
+        valid_from: date
+        valid_to: date
 
 models:
   analytics:
@@ -32,6 +41,8 @@ models:
       +tags: [ "intermediate" ]
       weather:
         +tags: [ "intermediate", "weather" ]
+      health:
+        +tags: [ "intermediate", "health" ]
     marts:
       +materialized: table
       +schema: marts

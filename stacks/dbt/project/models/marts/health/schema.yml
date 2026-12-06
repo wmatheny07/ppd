@@ -383,3 +383,106 @@ models:
           arguments:
             min_value: 0
 
+
+- name: fct_uv_exposure_daily
+  description: >
+    Daily UV exposure per person: daylight minutes, ambient-UV-weighted dose (SED),
+    time at elevated UV, and time-of-day split. Includes zero-exposure days; check
+    daylight_readings = 0 for days the watch may not have been worn.
+  tests:
+    - dbt_utils.unique_combination_of_columns:
+        arguments:
+          combination_of_columns: [exposure_date, person]
+  columns:
+  - name: exposure_date
+    tests: [not_null]
+  - name: person
+    tests: [not_null]
+  - name: location_id
+    description: "Weather location used for UV that day."
+  - name: ambient_uv_max
+    description: "Highest hourly UV index at the location that day."
+  - name: ambient_dose_sed
+    description: "Dose a person outdoors all day would have received (SED)."
+  - name: daylight_minutes
+    description: "Minutes the watch detected daylight."
+  - name: uv_dose_sed
+    description: "Ambient erythemal dose while in daylight, in SED. A relative exposure measure, not measured skin dose."
+    tests:
+      - dbt_utils.accepted_range:
+          arguments:
+            min_value: 0
+  - name: peak_uv_exposed
+    description: "Highest UV index during any minute in daylight."
+  - name: minutes_uv_3_plus
+    description: "Daylight minutes while UV index ≥ 3 (moderate or higher)."
+  - name: minutes_uv_6_plus
+    description: "Daylight minutes while UV index ≥ 6 (high or higher)."
+  - name: morning_minutes
+    description: "Daylight minutes before 10:00 local."
+  - name: midday_minutes
+    description: "Daylight minutes 10:00–16:00 local."
+  - name: evening_minutes
+    description: "Daylight minutes after 16:00 local."
+  - name: share_of_ambient_dose
+    description: "uv_dose_sed / ambient_dose_sed."
+  - name: uv_dose_band
+    description: "none (0), low (<1 SED), moderate (1–3), high (3–6), very_high (≥6)."
+    tests:
+      - accepted_values:
+          arguments:
+            values: ['none', 'low', 'moderate', 'high', 'very_high']
+
+- name: fct_uv_sleep_response
+  description: >
+    Day D's UV exposure joined to the following night's sleep (sleep record_date D+1),
+    with rolling exposure, dose quartiles, and sleep deviations from the person's
+    trailing 28-night baseline. Primary dataset for the UV-and-sleep dashboard.
+  tests:
+    - dbt_utils.unique_combination_of_columns:
+        arguments:
+          combination_of_columns: [exposure_date, person]
+  columns:
+  - name: id
+    tests: [unique, not_null]
+  - name: exposure_date
+    description: "Day of UV exposure."
+  - name: sleep_record_date
+    description: "Wake date of the following night (exposure_date + 1)."
+  - name: uv_dose_quartile
+    description: "Person-relative quartile of daily UV dose (1 = lowest)."
+  - name: uv_dose_sed_7d_avg
+    description: "Trailing 7-day average daily UV dose."
+  - name: sleep_hours
+    description: "total_sleep minus awake time, in hours."
+  - name: sleep_efficiency
+    description: "sleep_hours / total_sleep (time asleep over staged time including awake)."
+  - name: deep_pct
+    description: "Deep sleep as a share of sleep_hours."
+  - name: rem_pct
+    description: "REM sleep as a share of sleep_hours."
+  - name: sleep_onset_hours_after_6pm
+    description: "Sleep start as hours after 18:00 (e.g. 23:30 = 5.5, 00:30 = 6.5)."
+  - name: sleep_latency_minutes
+    description: "Minutes from in-bed start to sleep start, where recorded."
+  - name: sleep_hours_vs_baseline
+    description: "sleep_hours minus the person's average over the previous 28 nights."
+
+- name: fct_uv_sleep_correlation
+  description: >
+    Pearson r and regression slope between each UV exposure feature and each sleep
+    metric, per person, for all nights and the last 60 nights. Only days with daylight
+    readings are included. Treat |r| < 0.2 or n_nights < 30 as no evidence.
+  tests:
+    - dbt_utils.unique_combination_of_columns:
+        arguments:
+          combination_of_columns: [person, time_window, exposure_feature, sleep_metric]
+  columns:
+  - name: exposure_label
+    description: "Display label for exposure_feature; the numeric prefix sets chart order."
+  - name: sleep_metric_label
+    description: "Display label for sleep_metric; the numeric prefix sets chart order."
+  - name: pearson_r
+    description: "Pearson correlation, -1 to 1."
+  - name: slope
+    description: "Change in the sleep metric per unit of the exposure feature (least squares)."
