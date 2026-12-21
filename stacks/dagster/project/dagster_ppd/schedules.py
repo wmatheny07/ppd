@@ -3,7 +3,7 @@ Schedules for the PPD Dagster instance.
 
 Schedule mapping from Airflow:
   espn_core_ingest        → espn_ingest_schedule      "0 3 * * 6"    (Saturdays 3am ET)
-  health_data_pipeline    → health_pipeline_schedule  "0 8-22 * * *" (hourly 8am-10pm ET)
+  health_data_pipeline    → health_pipeline_schedule  every 15 min 6-8:45am, then hourly 9am-10pm ET
   nfl_dfs_ingest          → nfl_dfs_ingest_schedule   "0 */2 * * 6,0" (every 2h weekends)
 
 Kafka-sourced:
@@ -40,7 +40,9 @@ espn_ingest_schedule = ScheduleDefinition(
 health_pipeline_schedule = ScheduleDefinition(
     name="health_pipeline_schedule",
     job=health_pipeline_job,
-    cron_schedule="0 8-22 * * *",    # Hourly 8am-10pm ET
+    # Every 15 min 6-8:45am so last night's sleep is ready for the Home Assistant
+    # Morning Report, then hourly 9am-10pm ET
+    cron_schedule=["*/15 6-8 * * *", "0 9-22 * * *"],
     execution_timezone="America/New_York",
 )
 

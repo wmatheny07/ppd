@@ -1,7 +1,7 @@
 """
 Health data pipeline job: load_health_raw_files -> dbt_deps -> dbt_build -> [dbt_docs, edr_report]
 
-Equivalent to Airflow DAG: health_data_pipeline (schedule: hourly 8am-10pm ET)
+Equivalent to Airflow DAG: health_data_pipeline (schedule: see health_pipeline_schedule)
 
 Required env vars:
   AIRBYTE_HOST, AIRBYTE_PORT, AIRBYTE_CLIENT_ID, AIRBYTE_CLIENT_SECRET
