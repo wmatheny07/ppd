@@ -1,6 +1,7 @@
 from dagster import Definitions
 from dagster_dbt import DbtCliResource
 
+from .alerts import job_failure_alert_sensor
 from .assets.health_dbt import health_dbt_assets
 from .assets.weather_dbt import weather_dbt_assets
 from .assets.mail import raw_mail_documents, enriched_mail_documents, bank_statement_transactions, mail_dbt_assets, mail_scan_sensor
@@ -70,6 +71,7 @@ defs = Definitions(
     ],
     sensors=[
         mail_scan_sensor,
+        job_failure_alert_sensor,
     ],
     resources={
         "health_dbt": _health_dbt,

@@ -67,6 +67,11 @@ def _run_dbt(logger, script: str) -> None:
         raise RuntimeError(f"dbt command exited with code {proc.returncode} — see log output above")
 
 
+# Also used by dagster_ppd/alerts.py
+ALERT_FROM = "alerts@peakprecisiondata.com"
+ALERT_TO = "wmatheny07@gmail.com"
+
+
 @failure_hook
 def health_pipeline_failure_alert(context):
     """Send a Resend alert when any op in health_pipeline_job fails."""
@@ -80,8 +85,8 @@ def health_pipeline_failure_alert(context):
     try:
         resend.api_key = api_key
         resend.Emails.send({
-            "from": "alerts@peakprecisiondata.com",
-            "to": "wmatheny07@gmail.com",
+            "from": ALERT_FROM,
+            "to": ALERT_TO,
             "subject": f"health_pipeline_job failed — {op_name}",
             "html": f"""
             <b>Job:</b> health_pipeline_job<br>
