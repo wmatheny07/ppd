@@ -29,7 +29,7 @@ Pillow
 boto3
 
 # --- Screen time (Nintendo Switch Parental Controls, unofficial API) ---
-pynintendoparental==2.7.1
+pynintendoparental==2.7.2
 
 # --- dbt (Fusion binary installed in Dockerfile; adapter package still required for DB connections) ---
 dbt-postgres
