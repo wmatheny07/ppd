@@ -147,26 +147,43 @@ def trigger_airbyte_sync(context):
         time.sleep(30)
 
 
+def _dbt_deps_script(project_dir: str, artifacts_dir: str) -> str:
+    """Install dbt packages only when packages.yml or the lock file changed, or one is missing.
+
+    dbt deps deletes and rewrites dbt_packages/, which breaks any other job (weather, DNS,
+    screen time) that is reading the shared project at that moment.
+    """
+    return f"""
+        set -euo pipefail
+        cd {project_dir}
+        mkdir -p {artifacts_dir}/logs {artifacts_dir}/target
+        if [ ! -f packages.yml ]; then
+            echo "No packages.yml; skipping dbt deps"
+            exit 0
+        fi
+        stamp={artifacts_dir}/logs/dbt_packages.sha256
+        fingerprint() {{ {{ cat packages.yml package-lock.yml 2>/dev/null || true; }} | sha256sum; }}
+        installed() {{
+            [ -f package-lock.yml ] || return 1
+            local names name
+            names=$(sed -n 's/^ *- name: *//p' package-lock.yml)
+            [ -n "$names" ] || return 1
+            for name in $names; do
+                [ -f "dbt_packages/$name/dbt_project.yml" ] || return 1
+            done
+        }}
+        if installed && [ -f "$stamp" ] && [ "$(cat "$stamp")" = "$(fingerprint)" ]; then
+            echo "dbt packages unchanged; skipping dbt deps"
+            exit 0
+        fi
+        dbt deps --profiles-dir {DBT_PROFILES_DIR} --log-path {artifacts_dir}/logs
+        fingerprint > "$stamp"
+    """
+
+
 @op(ins={"start": In(Nothing)}, out=Out(Nothing))
 def dbt_deps_health(context):
-    logger = get_dagster_logger()
-    logger.info("Installing dbt packages for health project")
-    subprocess.run(
-        f"""
-        set -euo pipefail
-        cd {DBT_PROJECT_DIR}
-        mkdir -p {DBT_ARTIFACTS_DIR}/dbt_packages {DBT_ARTIFACTS_DIR}/logs {DBT_ARTIFACTS_DIR}/target
-        if [ -f packages.yml ]; then
-            dbt deps --profiles-dir {DBT_PROFILES_DIR} --log-path {DBT_ARTIFACTS_DIR}/logs
-        else
-            echo "No packages.yml; skipping dbt deps"
-        fi
-        """,
-        shell=True,
-        check=True,
-        executable="/bin/bash",
-        env=COMMON_ENV,
-    )
+    _run_dbt(get_dagster_logger(), _dbt_deps_script(DBT_PROJECT_DIR, DBT_ARTIFACTS_DIR))
 
 
 @op(ins={"start": In(Nothing)}, out=Out(Nothing))
