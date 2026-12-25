@@ -5,8 +5,10 @@ USER root
 # Explicitly install all three Chromium packages so apt tracks them as manual
 # installs and upgrades them on every --no-cache rebuild (fixes CVE-2026-7347,
 # requires chromium >= 147.0.7727.137-1~deb12u1).
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    chromium chromium-common chromium-driver \
+# apt-get upgrade picks up Debian security fixes the base image lags behind on.
+# libatomic1 is needed by the Node binary bundled with newer Playwright releases.
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
+    chromium chromium-common chromium-driver libatomic1 \
     && rm -rf /var/lib/apt/lists/*
 
 RUN /app/.venv/bin/python -m ensurepip --upgrade && \
